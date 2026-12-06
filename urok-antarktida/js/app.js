@@ -263,13 +263,32 @@ function body(q) {
   return '';
 }
 function taskStatus(id) { const q = QB[id], a = R.s.ans[id]; if (!a) return ''; if (q.type === 'pred') return R.s.pe.v != null ? 'ok' : ''; return a.checked ? (a.ok ? 'ok' : 'no') : (a.first !== undefined ? (a.ok ? 'ok' : 'no') : ''); }
+function taskDone(id) {
+  const q = QB[id];
+  if (q.type === 'oral') return !!(R.t.gr[id] || {}).v;
+  if (q.type === 'pred') return R.s.pe.v != null;
+  return (R.s.ans[id] || {}).first !== undefined;
+}
+const reachable = (nd, j) => nd.tasks.slice(0, j).every(taskDone);
+function nodeReady(nd, v) {
+  if (nd.kind === 'pred') return !!(R.s.pred || '').trim();
+  if (nd.tasks) return taskDone(nd.tasks[v.k]);
+  return true;
+}
+function waitHint(nd, v) {
+  if (nd.kind === 'pred') return 'Сначала напиши свой прогноз.';
+  const q = QB[nd.tasks[v.k]];
+  if (q.type === 'oral') return 'Ответь вслух и дождись оценки учителя.';
+  if (q.type === 'pred') return 'Сначала выбери: сбылся прогноз или нет.';
+  return 'Сначала ответь и нажми «Проверить».';
+}
 function dotsHTML(nd, v) {
   if (!nd.tasks || nd.tasks.length < 2) return '';
-  return `<div class="dots">${nd.tasks.map((id, j) => `<button class="${j === v.k ? 'cur ' : ''}${taskStatus(id)}" data-act="task" data-v="${j}" data-ak="dot-${j}" aria-label="Задание ${j + 1}">${j + 1}</button>`).join('')}</div>`;
+  return `<div class="dots">${nd.tasks.map((id, j) => `<button class="${j === v.k ? 'cur ' : ''}${taskStatus(id)}" data-act="task" data-v="${j}" data-ak="dot-${j}" aria-label="Задание ${j + 1}" ${!isT() && !reachable(nd, j) ? 'disabled' : ''}>${j + 1}</button>`).join('')}</div>`;
 }
 function qnav(nd, v) {
-  const n = nd.tasks.length, last = v.k >= n - 1;
-  return `<div class="qnav">${v.k > 0 ? `<button class="btn alt" data-act="prev" data-ak="prev">← Назад</button>` : '<span></span>'}${last ? (isT() ? '<button class="btn alt" data-act="map">На карту</button>' : `<button class="btn or" data-act="done" data-ak="done">Уровень пройден → на карту</button>`) : `<button class="btn or" data-act="next" data-ak="next">Следующее задание →</button>`}</div>`;
+  const n = nd.tasks.length, last = v.k >= n - 1, ok = isT() || nodeReady(nd, v), dis = ok ? '' : 'disabled';
+  return `<div class="qnav">${v.k > 0 ? `<button class="btn alt" data-act="prev" data-ak="prev">← Назад</button>` : '<span></span>'}${last ? (isT() ? '<button class="btn alt" data-act="map">На карту</button>' : `<button class="btn or" data-act="done" data-ak="done" ${dis}>Уровень пройден → на карту</button>`) : `<button class="btn or" data-act="next" data-ak="next" ${dis}>Следующее задание →</button>`}</div>${ok ? '' : `<p class="wait">${waitHint(nd, v)}</p>`}`;
 }
 function quizHTML(nd, v) {
   const q = QB[nd.tasks[v.k]];
@@ -326,7 +345,7 @@ setInterval(() => { if (R) tick(); }, 250);
 /* прогноз */
 function predHTML(nd, v) {
   return lvHead(nd, v) + `<p class="lead">Мальчики закинули на шкаф кучу вещей, а кошка так и не прыгнула.</p><div class="pred card" data-ak="c-pred"><svg viewBox="0 0 120 150" width="120" aria-hidden="true"><rect x="18" y="30" width="84" height="116" rx="6" fill="var(--deep)"/><rect x="26" y="40" width="32" height="98" rx="3" fill="var(--ice)"/><rect x="62" y="40" width="32" height="98" rx="3" fill="var(--ice)"/><path d="M14 30h92l-8-12H22z" fill="var(--or)"/><text x="60" y="16" font-size="30" font-weight="800" text-anchor="middle" fill="var(--or)" font-family="Nunito">?</text></svg><div><h3 style="font-size:22px">Как ты думаешь, где кошка? Чем всё закончится?</h3><p class="empty">${isT() ? 'Ученик пишет прогноз, текст появляется здесь сразу.' : 'Напиши свой прогноз. После второй части ты проверишь, сбылся ли он.'}</p><textarea data-in="pred" data-ak="pred" placeholder="Я думаю, что кошка…" ${isT() ? 'readonly' : ''}>${esc(R.s.pred)}</textarea></div></div>
-  <div class="qnav"><span></span>${isT() ? '<button class="btn alt" data-act="map">На карту</button>' : '<button class="btn or" data-act="done" data-ak="done">Готово → на карту</button>'}</div>`;
+  <div class="qnav"><span></span>${isT() ? '<button class="btn alt" data-act="map">На карту</button>' : `<button class="btn or" data-act="done" data-ak="done" ${nodeReady(nd, v) ? '' : 'disabled'}>Готово → на карту</button>`}</div>${isT() || nodeReady(nd, v) ? '' : `<p class="wait">${waitHint(nd, v)}</p>`}`;
 }
 
 /* итоги */
@@ -385,10 +404,10 @@ document.addEventListener('click', e => {
   switch (act) {
     case 'map': setView({ n: -1, k: 0 }); return;
     case 'open': if (!isT() && v > R.s.max) return; setView({ n: v, k: 0 }); return;
-    case 'task': setView({ n: cur.n, k: v }); return;
-    case 'next': setView({ n: cur.n, k: cur.k + 1 }); return;
+    case 'task': if (!isT() && !reachable(NODES[cur.n], v)) return; setView({ n: cur.n, k: v }); return;
+    case 'next': if (!isT() && !nodeReady(NODES[cur.n], cur)) return; setView({ n: cur.n, k: cur.k + 1 }); return;
     case 'prev': setView({ n: cur.n, k: Math.max(0, cur.k - 1) }); return;
-    case 'done': { const nd = NODES[cur.n]; R.s.done[nd.id] = true; R.s.max = Math.max(R.s.max, cur.n + 1); setView({ n: -1, k: 0 }); return; }
+    case 'done': { const nd = NODES[cur.n]; if (!isT() && !nodeReady(nd, cur)) return; R.s.done[nd.id] = true; R.s.max = Math.max(R.s.max, cur.n + 1); setView({ n: -1, k: 0 }); return; }
     case 'follow': UI.follow = !UI.follow; render(); return;
     case 'goto': R.t.goto = { n: UI.view.n, k: UI.view.k, id: Date.now().toString(36) }; chT(); toast('Ученик перенесён'); return;
     case 'copylink': copy(link({ s: R.code }), 'Ссылка ученика скопирована'); return;
@@ -432,7 +451,7 @@ function syncTW() { R.t.tw = {}; for (const k in R.priv.tw) if (R.t.reveal[k.spl
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset && t.dataset.in, id = t.dataset && t.dataset.q;
   if (!d || !R) return;
-  if (d === 'pred' && !isT()) { R.s.pred = t.value; chS(); }
+  if (d === 'pred' && !isT()) { R.s.pred = t.value; chS(); const b = document.querySelector('[data-act=done]'), w = document.querySelector('.wait'), ok = !!t.value.trim(); if (b) b.disabled = !ok; if (w) w.hidden = ok; }
   if (d === 'pec' && !isT()) { R.s.pe.c = t.value; chS(); }
   if ((d === 'tr' || d === 'gc') && isT()) { const g = R.t.gr[id] || (R.t.gr[id] = {}); g[d === 'tr' ? 'tr' : 'c'] = t.value; chT(); }
 });
