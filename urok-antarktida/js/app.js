@@ -283,11 +283,27 @@ function tstate(id) {
   const now = Date.now() - (isT() ? 0 : UI.toff), end = tm.stop || now, left = Math.max(0, dur - (end - tm.start) / 1000);
   return { dur, left, run: !tm.stop && left > 0, over: left <= 0 };
 }
+const FACE_L = ['очень плохо', 'плохо', 'скорее плохо', 'так себе', 'скорее хорошо', 'хорошо', 'отлично'];
+const FACE_C = ['#e2483d', '#ef6f3a', '#f59a2c', '#f2c230', '#b7cf3c', '#6cc04a', '#22a565'];
+function face(n, size) {
+  const c = FACE_C[n - 1], k = (n - 4) * 3.2, my = n < 4 ? 34 : 31, ink = '#3b2a1a';
+  let eyes = n === 7
+    ? '<path d="M13 20q4-5 8 0M27 20q4-5 8 0" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>'
+    : '<circle cx="17" cy="20" r="2.8" fill="' + ink + '"/><circle cx="31" cy="20" r="2.8" fill="' + ink + '"/>';
+  let brows = n === 1 ? '<path d="M11 17l9-4M37 17l-9-4" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' : n === 2 ? '<path d="M12 16l7-2.5M36 16l-7-2.5" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' : '';
+  let mouth = n === 1 ? '<ellipse cx="24" cy="34" rx="7" ry="5.5" fill="' + ink + '"/><path d="M19.5 36.5q4.5-3 9 0" stroke="#f06a6a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    : n === 7 ? '<path d="M13 28q11 14 22 0z" fill="' + ink + '"/><path d="M17.5 33.5q6.5 4 13 0" stroke="#f06a6a" stroke-width="2.4" fill="none"/>'
+    : n === 4 ? '<path d="M15 32h18" stroke="' + ink + '" stroke-width="2.8" stroke-linecap="round"/>'
+    : '<path d="M14 ' + my + 'Q24 ' + (my + k) + ' 34 ' + my + '" fill="none" stroke="' + ink + '" stroke-width="2.8" stroke-linecap="round"/>';
+  let tears = n === 1 ? '<path d="M14 23q-2 8-1 17q3 1 4 0q-1-9-3-17zM34 23q2 8 1 17q-3 1-4 0q1-9 3-17z" fill="#4fb3ff"/>' : n === 2 ? '<path d="M33 24q-2.6 5 0 7.5q2.6-2.5 0-7.5z" fill="#4fb3ff"/>' : '';
+  let cheeks = n >= 6 ? '<circle cx="11" cy="27" r="3.2" fill="#ff8f8f" opacity=".55"/><circle cx="37" cy="27" r="3.2" fill="#ff8f8f" opacity=".55"/>' : '';
+  return '<svg viewBox="0 0 48 48" width="' + (size || 48) + '" height="' + (size || 48) + '" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="' + c + '"/>' + cheeks + brows + eyes + mouth + tears + '</svg>';
+}
 const C = 2 * Math.PI * 80;
 const fmt = s => { s = Math.ceil(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function oralHTML(nd, v) {
   const q = QB[nd.tasks[v.k]], g = R.t.gr[q.id] || {}, tm = R.t.timers[q.id] || {}, dur = tm.dur || 60;
-  const scale = `<div class="scale"><div class="sl">${isT() ? 'Оцените ответ' : 'Оценка учителя'}</div><div class="circ">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="dotb${g.v === n ? ' on' : ''}" data-act="sc" data-q="${q.id}" data-v="${n}" data-ak="sc-${q.id}-${n}" ${isT() ? '' : 'tabindex="-1"'} aria-label="${n} из 7">${n}</button>`).join('')}</div><div class="ends"><span>совсем не удовлетворительно</span><span>полностью удовлетворительно</span></div></div>`;
+  const scale = `<div class="scale"><div class="sl">${isT() ? 'Оцените ответ' : 'Оценка учителя'}</div><div class="circ${g.v ? ' has' : ''}">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="dotb${g.v === n ? ' on' : ''}" data-act="sc" data-q="${q.id}" data-v="${n}" data-ak="sc-${q.id}-${n}" ${isT() ? '' : 'tabindex="-1"'} aria-label="${FACE_L[n - 1]}" title="${FACE_L[n - 1]}">${face(n)}</button>`).join('')}</div><div class="ends"><span>совсем не удовлетворительно</span><span>полностью удовлетворительно</span></div>${g.v ? `<div class="fl">${FACE_L[g.v - 1]}</div>` : ''}</div>`;
   const timer = `<div class="timer" data-timer="${q.id}" data-ak="tm-${q.id}"><svg viewBox="0 0 180 180"><circle cx="90" cy="90" r="80" fill="none" stroke="var(--ice)" stroke-width="12"/><circle class="rg" cx="90" cy="90" r="80" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><b class="tt">${fmt(dur)}</b><small></small></div>`;
   const ctl = isT() ? `<div class="tctl"><div class="h">Для учителя</div><div class="durs"><span class="empty" style="align-self:center">Время на ответ:</span>${DURS.map(d => `<button class="${dur === d ? 'on' : ''}" data-act="tdur" data-q="${q.id}" data-v="${d}">${d < 60 ? d + ' с' : (d / 60) + ' мин'}</button>`).join('')}</div>
     <div class="acts" style="margin:0"><button class="btn or" data-act="tstart" data-q="${q.id}">Старт</button><button class="btn alt" data-act="tstop" data-q="${q.id}">Стоп</button><button class="btn alt" data-act="treset" data-q="${q.id}">Сброс</button></div>
@@ -323,7 +339,7 @@ function resHTML(nd, v) {
   return lvHead(nd, v) + `<div class="res">
   <div class="big"><div class="card"><b>${first} / ${cl.length}</b><span>верно с первой попытки</span><div class="bar2"><i style="width:${cl.length ? first / cl.length * 100 : 0}%"></i></div></div><div class="card"><b>${avg}</b><span>средний балл за устные ответы (из 7), оценено ${gs.length} из ${op.length}</span></div><div class="card"><b>${nw}</b><span>незнакомых слов отмечено</span></div></div>
   <section class="card"><h3>Задания с проверкой</h3><p class="empty">Решено к концу урока: ${solved} из ${cl.length}</p><table class="stack"><thead><tr><th>Часть</th><th>Задание</th><th>Результат</th></tr></thead><tbody>${cl.map(q => `<tr><td data-l="Часть">${partOfQ(q.id)}</td><td data-l="Задание">${esc(q.q)}</td>${st(q).replace('<td', '<td data-l="Результат"')}</tr>`).join('')}</tbody></table></section>
-  <section class="card"><h3>Устные ответы</h3>${op.map(q => { const g = R.t.gr[q.id] || {}; return `<div class="oa" style="padding:12px 0;border-top:1px solid var(--line)"><b>${esc(q.q)}</b><blockquote>${g.tr ? esc(g.tr) : '<i>ответ не записан</i>'}</blockquote><p class="empty">Оценка: ${g.v ? g.v + ' из 7' : 'не выставлена'}${g.c ? ' · ' + esc(g.c) : ''}</p></div>`; }).join('')}</section>
+  <section class="card"><h3>Устные ответы</h3>${op.map(q => { const g = R.t.gr[q.id] || {}; return `<div class="oa" style="padding:12px 0;border-top:1px solid var(--line)"><b>${esc(q.q)}</b><blockquote>${g.tr ? esc(g.tr) : '<i>ответ не записан</i>'}</blockquote><p class="empty">Оценка: ${g.v ? `<span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle">${face(g.v, 26)} ${FACE_L[g.v - 1]} (${g.v} из 7)</span>` : 'не выставлена'}${g.c ? ' · ' + esc(g.c) : ''}</p></div>`; }).join('')}</section>
   <section class="card"><h3>Незнакомые слова</h3>${[1, 2].map(p => `<h4 style="margin:12px 0 8px">Часть ${p}</h4>` + ((isT() || R.t.reveal[p]) ? cmpHTML(p, twSet(p)) : `<p>${Object.keys(R.s.unk).filter(k => k.split(':')[0] == p).map(k => esc(R.s.unk[k])).join(', ') || '—'}</p>`)).join('')}</section>
   <section class="card"><h3>Прогноз</h3><div class="oa"><blockquote>${R.s.pred ? esc(R.s.pred) : '<i>не написан</i>'}</blockquote><p>${R.s.pe.v == null ? 'Ученик не отметил, сбылся ли прогноз.' : 'Ученик считает: ' + ['прогноз сбылся', 'прогноз сбылся частично', 'прогноз не сбылся'][R.s.pe.v] + '.'}${R.s.pe.c ? ' ' + esc(R.s.pe.c) : ''}</p></div></section>
   <div class="acts"><button class="btn or" data-act="copy">Скопировать отчёт</button></div></div>`;
@@ -503,7 +519,7 @@ function report() {
   L.push(`Задания с проверкой: верно с первой попытки ${cl.filter(q => A(q.id).first === true).length} из ${cl.length}`);
   cl.forEach(q => { const a = A(q.id); L.push(`- ${q.q}: ${a.first === undefined ? 'не решено' : a.first ? 'с первой попытки' : a.ok ? 'не с первой попытки' : 'ошибка'}`); });
   L.push('', 'Устные ответы (оценка из 7):');
-  ALLQ.filter(q => q.type === 'oral').forEach(q => { const g = R.t.gr[q.id] || {}; L.push(`- ${q.q}`, `  Ответ: ${g.tr || 'не записан'}`, `  Оценка: ${g.v ? g.v + '/7' : 'не выставлена'}${g.c ? ' (' + g.c + ')' : ''}`); });
+  ALLQ.filter(q => q.type === 'oral').forEach(q => { const g = R.t.gr[q.id] || {}; L.push(`- ${q.q}`, `  Ответ: ${g.tr || 'не записан'}`, `  Оценка: ${g.v ? FACE_L[g.v - 1] + ' (' + g.v + '/7)' : 'не выставлена'}${g.c ? ' (' + g.c + ')' : ''}`); });
   L.push('', `Прогноз: ${R.s.pred || 'не написан'}`, `Сбылся: ${['да', 'частично', 'нет'][R.s.pe.v] || 'не отмечено'}${R.s.pe.c ? ' — ' + R.s.pe.c : ''}`, '');
   [1, 2].forEach(p => {
     const S = Object.keys(R.s.unk).filter(k => k.split(':')[0] == p), T = twSet(p);

@@ -173,9 +173,13 @@ textarea[readonly]{background:var(--ice)}
 .timer.over .rg{stroke:var(--bad)}
 .scale .sl{font-weight:800;margin-bottom:10px}
 .circ{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:460px}
-.dotb{aspect-ratio:1;max-width:56px;width:100%;justify-self:center;border-radius:50%;border:3px solid var(--line);background:var(--card);font:800 19px/1 Nunito,sans-serif;cursor:pointer;transition:transform .15s,background .15s}
+.dotb{aspect-ratio:1;max-width:60px;width:100%;justify-self:center;border-radius:50%;border:3px solid transparent;background:none;padding:2px;cursor:pointer;transition:transform .15s,opacity .15s,border-color .15s;display:grid;place-items:center}
+.dotb svg{width:100%;height:auto;display:block}
+.T .dotb:hover{transform:scale(1.1)}
+.circ.has .dotb:not(.on){opacity:.4;filter:saturate(.6)}
+.fl{margin-top:8px;font-weight:800;font-size:18px;color:var(--or)}
 .S .dotb{cursor:default}
-.dotb.on{background:var(--or);border-color:var(--or);color:#fff;transform:scale(1.12)}
+.dotb.on{border-color:var(--or);transform:scale(1.22)}
 .ends{display:flex;justify-content:space-between;gap:12px;max-width:460px;font-size:13px;color:var(--mut);font-weight:700;margin-top:8px}
 .tctl{margin-top:20px;padding-top:16px;border-top:2px dashed var(--line);display:grid;gap:12px}
 .tctl .h{font-size:14px;font-weight:800;color:var(--or)}
