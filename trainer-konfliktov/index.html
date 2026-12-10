@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тренажёр конфликтов</title>
+<link rel="icon" href="img/leoni.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --accent:#2f5bff; --accent-d:#1d3fd1; --accent-l:#eef2ff;
-  --ink:#16203a; --muted:#5d6782; --line:#dfe4f2; --bg:#f3f5fb; --card:#fff;
+  --accent:#37356f; --accent-d:#26244f; --accent-l:#eef6f1; --leo-green:#5fb289; --leo-pink:#d4807f; --leo-tan:#e0a466;
+  --ink:#24233f; --muted:#62617e; --line:#e1e3ec; --bg:#f4f8f5; --card:#fff;
   --good:#11935a; --good-l:#dcf5e8; --warn:#c98a00; --warn-l:#fff4d6; --bad:#d23a32; --bad-l:#ffe3e1;
   --radius:18px; --fs:clamp(16px,1.35vw,20px); --fs-big:clamp(21px,2.1vw,30px);
 }
@@ -21,6 +22,14 @@ textarea,input{font-family:inherit;font-size:inherit;color:var(--ink)}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #8aa2ff;outline-offset:2px}
 .hidden{display:none!important}
 
+.hlogo{width:38px;height:38px}
+.hero{display:flex;align-items:center;gap:18px;margin-bottom:12px}.hero img{width:84px;height:84px}
+.final-logo{width:110px;height:110px;display:block;margin:0 auto 6px}
+.marks.bare .mark{font-size:1.25em;padding:8px 14px}.marks.bare .mark b{font-size:1.1em}
+.dot.done{background:#a9d6bf}.dot.cur{background:var(--leo-green)}.dot:hover{background:#86c6a5}
+.stage.cur .stage-label{color:#3f8f68}
+.bubble{background:#fdf0ec}.bubble.step4{background:#fde3df}
+.kicker{color:#3f8f68}
 /* шапка */
 #top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px clamp(12px,2vw,28px)}
 .top-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -32,11 +41,11 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 #progress{display:flex;gap:6px;margin-top:10px}
 .stage{flex:1;min-width:0}
 .stage-label{font-size:.68em;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
-.stage.cur .stage-label{color:var(--accent)}
+.stage.cur .stage-label{color:#3f8f68}
 .dots{display:flex;gap:3px}
 .dot{flex:1;height:8px;border-radius:4px;background:#e2e7f5;border:0;padding:0}
-.dot.done{background:#9fb3ff}.dot.cur{background:var(--accent)}
-.dot:hover{background:#7d95ff}
+.dot.done{background:#a9d6bf}.dot.cur{background:var(--leo-green)}
+.dot:hover{background:#86c6a5}
 
 /* экран */
 #screen{max-width:1180px;margin:0 auto;padding:clamp(14px,2.4vw,30px) clamp(12px,2vw,28px) 120px}
@@ -187,18 +196,19 @@ ol.steps{padding-left:1.3em}ol.steps li{margin:.35em 0}
   #print-root td,#print-root th{border:1px solid #bbb;padding:2mm;vertical-align:top;text-align:left;font-size:10pt}
   #print-root th{background:#eef1f8}
   #print-root tr{break-inside:avoid}
-  .pr-brand{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #2f5bff;padding-bottom:2mm;margin-bottom:4mm}
-  .pr-brand b{font-size:16pt;color:#2f5bff}
+  .pr-brand{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #5fb289;padding-bottom:2mm;margin-bottom:4mm}
+  .pr-brand img{width:22mm;height:22mm}
+  
   .pr-score{display:flex;gap:6mm}
   .pr-score div{border:1px solid #ccd;border-radius:3mm;padding:3mm 4mm;flex:1}
-  .pr-note{border-left:3px solid #2f5bff;padding:2mm 4mm;background:#f4f6fd}
+  .pr-note{border-left:3px solid #5fb289;padding:2mm 4mm;background:#f2f8f4}
 }
 </style>
 </head>
 <body>
 <header id="top" class="hidden">
   <div class="top-row">
-    <div class="brand">Тренажёр конфликтов</div>
+    <img class="hlogo" src="img/leoni.png" alt="Leoni"><div class="brand">Тренажёр конфликтов</div>
     <div class="meta" id="meta"></div>
     <button class="tbtn" id="hintsBtn" title="Подсказки для педагога (клавиша H)">Педагогу</button>
     <button class="tbtn" id="resetBtn">Новая сессия</button>

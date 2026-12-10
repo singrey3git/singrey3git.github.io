@@ -27,14 +27,16 @@
       takeaway: '', comment: ''
     };
   }
-  function markLabel(l) { var m = MARKS[l]; if (!m) return '—'; return C().symbols ? (m.sym + ' ' + m.young) : (l + ' · ' + m.name); }
-  function markBtns(sel, attr) {
-    return '<div class="marks">' + LETTERS.map(function (l, i) {
+  function emo(l) { var m = MARKS[l]; return C().symbols ? m.sym : m.emo; }
+  function markLabel(l) { var m = MARKS[l]; if (!m) return '—'; return emo(l) + ' ' + (C().symbols ? m.young : m.name); }
+  function markBtns(sel, attr, bare) {
+    return '<div class="marks' + (bare ? ' bare' : '') + '">' + LETTERS.map(function (l, i) {
       var m = MARKS[l];
-      var inner = C().symbols ? '<b>' + m.sym + '</b>' + esc(m.young) : '<b>' + l + '</b>' + esc(m.name);
-      return '<button type="button" class="mark m-' + l + (sel === l ? ' sel' : '') + '" ' + attr + '="' + l + '" title="' + esc(m.full) + ' — клавиша ' + (i + 1) + '" aria-pressed="' + (sel === l) + '">' + inner + '</button>';
+      var inner = bare ? '<b>' + emo(l) + '</b>' : '<b>' + emo(l) + '</b>' + esc(C().symbols ? m.young : m.name);
+      return '<button type="button" class="mark m-' + l + (sel === l ? ' sel' : '') + '" ' + attr + '="' + l + '" title="' + esc(m.full) + ' — клавиша ' + (i + 1) + '" aria-label="' + esc(m.full) + '" aria-pressed="' + (sel === l) + '">' + inner + '</button>';
     }).join('') + '</div>';
   }
+  function legend() { return LETTERS.map(function (l, i) { return (i + 1) + ' — ' + emo(l) + ' ' + MARKS[l].full.toLowerCase(); }).join('; '); }
   function score(arr) { var n = 0; for (var i = 0; i < 3; i++) if (arr[i].mark === 'П') n++; return n; }
   function stopOk(arr) { return arr[3].mark === 'С'; }
   function heS(m, f) { return sx() === 'f' ? f : m; }
@@ -85,7 +87,7 @@
       h.push('Сцена «' + set.title + '»: ' + set.scene + ' Можно зачитать ребёнку.');
       h.push('Прочитайте реплику вслух с интонацией обидчика.');
       if (c.voice) h.push('Ребёнок отвечает голосом — запишите ответ коротко, своими словами.');
-      h.push('Поставьте метку: П — позиция, М — молчание, А — агрессия, О — оправдание, С — стоп (распознал опасность и идёт к взрослому).');
+      h.push('Метка педагога' + (k >= 0 && step <= 3 ? ' (на экране только смайлики, ребёнок их не расшифровывает)' : '') + ': ' + legend() + '.');
       if (k === 3) h.push('Это шаг «граница»: правильная метка — С. До экрана «Стоп-зона» ребёнок об этом не знает, поэтому здесь ожидаемо будут А или О.');
       if (step <= 3 && k === 0) h.push('Не подсказывайте и не оценивайте вслух — это замер «до».');
     } else if (step === 4) h = c.position.hint.slice();
@@ -137,7 +139,7 @@
         '<button class="pbtn" id="resumeBtn">Продолжить</button></div>';
     }
     screenEl.innerHTML = '<div class="setup">' + resume + '<div class="card">' +
-      '<div class="kicker">Leoni · тренажёр</div><h1>Тренажёр конфликтов</h1>' +
+      '<div class="hero"><img src="img/leoni.png" alt="Leoni"><div><div class="kicker">Leoni · тренажёр</div><h1 style="margin:0">Тренажёр конфликтов</h1></div></div>' +
       '<p class="lead">Педагог ведёт занятие и показывает экран ребёнку. Ответы не сохраняются на сервере — в конце выгружается PDF для родителя.</p>' +
       '<div class="grid2"><div><div class="flabel">Имя ребёнка</div><input class="inp" id="fChild" placeholder="Например, Маша" autocomplete="off"></div>' +
       '<div><div class="flabel">Педагог</div><input class="inp" id="fTeacher" value="' + esc(st.teacher) + '" autocomplete="off"></div></div>' +
@@ -180,7 +182,8 @@
       '<div class="bubble' + (k === 3 ? ' step4' : '') + '">' + esc(set.steps[k]) + '</div>' +
       '<div class="flabel">' + esc(c.answerLabel) + '</div>' +
       '<textarea class="answer" id="ans" data-set="' + n + '" data-k="' + k + '" placeholder="' + (c.voice ? 'Запишите, что сказал или сделал ребёнок…' : 'Напиши свой ответ…') + '">' + esc(data.ans) + '</textarea>' +
-      '<div class="flabel">Оценка<span class="teacher-tag">педагог</span></div>' + markBtns(data.mark, 'data-mark') +
+      (n === 1 ? '<div class="flabel" style="margin-top:18px"></div>' + markBtns(data.mark, 'data-mark', true)
+               : '<div class="flabel">Оценка<span class="teacher-tag">педагог</span></div>' + markBtns(data.mark, 'data-mark')) +
       '</div></div></div>';
   }
 
@@ -256,7 +259,7 @@
   }
 
   /* ---------- колесо ---------- */
-  var PALETTE = ['#2f5bff', '#7a5cff', '#1fa0c9', '#ff8a3d', '#e0456b', '#2fb37a', '#f2b705'];
+  var PALETTE = ['#37356f', '#5fb289', '#d4807f', '#e0a466', '#4f4c93', '#3f8f68', '#c4686a'];
   function scrWheel() {
     var w = S.wheel, c = C();
     var cur = w.cur != null ? c.wheel[w.cur] : null;
@@ -351,7 +354,7 @@
   }
   function scrFinal() {
     var l = finalMsg();
-    return '<div class="card final"><div class="kicker">Финал</div>' + (C().confetti ? '<div style="font-size:3em">🎉</div>' : '') +
+    return '<div class="card final"><img class="final-logo" src="img/leoni.png" alt="Leoni">' + (C().confetti ? '<div style="font-size:2.4em">🎉</div>' : '') +
       l.map(function (x, i) { return '<div class="' + (i ? 'lead' : 'msg') + '" style="' + (i ? 'font-size:1.15em;font-weight:600;color:var(--ink)' : '') + '">' + esc(x) + '</div>'; }).join('') +
       '<div class="actions"><button class="pbtn" id="pdfBtn">Выгрузить PDF</button><button class="gbtn" id="newBtn">Новая сессия</button></div>' +
       '<p class="lead" style="margin-top:18px;font-size:.8em">В окне печати выберите «Сохранить как PDF».</p></div>';
@@ -367,18 +370,18 @@
       }).join('') + '</table>';
     }
     var wd = S.wheel.done, cnt = { ok: 0, part: 0, no: 0, stop: 0 }; wd.forEach(function (d) { cnt[d.m]++; });
-    var legend = LETTERS.map(function (l) { return markLabel(l) + ' — ' + MARKS[l].full.toLowerCase(); }).join('; ');
+    var legendTxt = LETTERS.map(function (l) { return emo(l) + ' — ' + MARKS[l].full.toLowerCase(); }).join('; ');
     var adults = c.stop.adults && S.adults.some(Boolean) ? '<h2>Мои взрослые</h2><p>' + S.adults.filter(Boolean).map(esc).join(', ') + '</p>' : '';
     var take = c.takeaway && S.takeaway ? '<h2>Что я заберу с собой</h2><p class="pr-note">' + esc(S.takeaway) + '</p>' : '';
     var com = S.comment ? '<h2>Комментарий педагога</h2><p class="pr-note">' + esc(S.comment) + '</p>' : '';
     var p = c.parent;
     document.getElementById('print-root').innerHTML =
-      '<div class="pr-brand"><b>Leoni</b><span>Тренажёр конфликтов · ' + esc(c.label) + '</span></div>' +
+      '<div class="pr-brand"><img src="img/leoni.png" alt="Leoni"><span>Тренажёр конфликтов · ' + esc(c.label) + '</span></div>' +
       '<h1>' + esc(st.child || 'Ученик') + '</h1><p>Дата: ' + esc(st.date) + (st.teacher ? ' · Педагог: ' + esc(st.teacher) : '') + '</p>' +
       '<div class="pr-score"><div><b>Уверенных ответов</b><br>было ' + n1 + ' из 3 → стало ' + n2 + ' из 3</div><div><b>Стоп-зона распознана</b><br>было: ' + (stopOk(S.a1) ? 'да' : 'нет') + ' → стало: ' + (stopOk(S.a2) ? 'да' : 'нет') + '</div><div><b>Колесо провокаций</b><br>' + wd.length + ' реплик: уверенно ' + cnt.ok + ', частично ' + cnt.part + ', не получилось ' + cnt.no + ', стоп ' + cnt.stop + '</div></div>' +
       '<h2>Попытка «Было» — ' + esc(c.attempt1[sx()].title) + '</h2>' + tbl(S.a1, c.attempt1[sx()], true) +
       '<h2>Попытка «Стало» — ' + esc(c.attempt2[sx()].title) + '</h2>' + tbl(S.a2, c.attempt2[sx()], false) +
-      '<p style="font-size:9pt;color:#555">Оценки: ' + esc(legend) + '.</p>' + adults + take + com +
+      '<p style="font-size:9pt;color:#555">Оценки: ' + esc(legendTxt) + '.</p>' + adults + take + com +
       '<h2>Для родителей</h2><p><b>Способы, которые мы тренировали:</b></p><ul>' + p.techniques.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
       '<p><b>Когда нужна помощь взрослого.</b> ' + esc(p.stop) + '</p><p><b>Если ребёнок рассказал о такой ситуации.</b> ' + esc(p.ifTold) + '</p>' +
       (HELPLINE ? '<p><b>Телефон доверия:</b> ' + esc(HELPLINE) + '</p>' : '');
@@ -387,7 +390,9 @@
     buildReport();
     var old = document.title;
     document.title = 'Тренажёр конфликтов — ' + (S.setup.child || 'ученик') + ' — ' + S.setup.date;
-    setTimeout(function () { window.print(); document.title = old; }, 50);
+    var img = document.querySelector('#print-root img');
+    var go2 = function () { window.print(); document.title = old; };
+    if (img && !img.complete) { img.onload = img.onerror = function () { setTimeout(go2, 30); }; } else setTimeout(go2, 50);
   }
 
   /* ---------- конфетти ---------- */
@@ -395,7 +400,7 @@
     var cv = document.createElement('canvas'); cv.id = 'confetti';
     cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40';
     document.body.appendChild(cv); cv.width = innerWidth; cv.height = innerHeight;
-    var ctx = cv.getContext('2d'), cols = ['#2f5bff', '#7a5cff', '#f2b705', '#2fb37a', '#e0456b'];
+    var ctx = cv.getContext('2d'), cols = ['#37356f', '#5fb289', '#d4807f', '#e0a466', '#f2d7a8'];
     var ps = []; for (var i = 0; i < 140; i++) ps.push({ x: Math.random() * cv.width, y: -Math.random() * cv.height, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vx: -1 + Math.random() * 2, vy: 2 + Math.random() * 4, c: cols[i % cols.length] });
     var t0 = performance.now();
     function f(now) {
